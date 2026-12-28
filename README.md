@@ -37,7 +37,7 @@ Documents\My Games\Dishonored\DishonoredGame\
 No third-party packages required—uses only the Python standard library (`tkinter`).
 
 ```powershell
-pythonw dishonored_profiles.pyw
+pythonw Dishonored-Playthrough-Manager.pyw
 ```
 
 ## Uninstalling / Reverting to Vanilla
