@@ -1,7 +1,7 @@
 # Dishonored Playthrough Manager
 
 A lightweight Windows save-profile switcher for **Dishonored** (2012) that lets you run multiple isolated playthroughs (e.g., Ghost / Clean Hands, High Chaos, DLC runs) without manually shuffling save folders.
-<img width="682" height="472" alt="image" src="https://github.com/user-attachments/assets/bca9a28e-7a53-4af8-9539-dcb665fe7198" />
+<img width="682" height="472" alt="image" src="https://github.com/user-attachments/assets/87ea7378-d33e-41fc-9103-4961517edfa8" />
 
 ## Features
 - **Instant, lossless switching:** Uses Windows NTFS Directory Junctions (`mklink /J`) so the game writes directly to your active playthrough folder—no file copying on switch.
