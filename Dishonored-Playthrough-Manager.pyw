@@ -6,14 +6,49 @@ import re
 import shutil
 import subprocess
 import tkinter as tk
+import winreg
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 FILE_ATTRIBUTE_REPARSE_POINT = 0x0400
 CREATE_NO_WINDOW = 0x08000000
-DEFAULT_EXE = Path(
-    r"C:\Games\Dishonored - Complete Collection\Dishonored\Binaries\Win32\Dishonored.exe"
-)
+COMMON_EXE_PATHS = [
+    Path(r"C:\Program Files (x86)\Steam\steamapps\common\Dishonored\Binaries\Win32\Dishonored.exe"),
+    Path(r"C:\Program Files (x86)\Steam\steamapps\common\Dishonored RHCP\Binaries\Win32\Dishonored.exe"),
+    Path(r"C:\Program Files (x86)\GOG Galaxy\Games\Dishonored - Definitive Edition\Binaries\Win32\Dishonored.exe"),
+    Path(r"C:\GOG Games\Dishonored - Definitive Edition\Binaries\Win32\Dishonored.exe"),
+    Path(r"C:\Program Files\Epic Games\Dishonored\Binaries\Win32\Dishonored.exe"),
+]
+
+
+def _steam_library_paths() -> list[Path]:
+    libs: list[Path] = []
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+            steam_root = Path(winreg.QueryValueEx(key, "SteamPath")[0])
+            libs.append(steam_root)
+            vdf = steam_root / "steamapps" / "libraryfolders.vdf"
+            if vdf.exists():
+                text = vdf.read_text(encoding="utf-8", errors="ignore")
+                for match in re.findall(r'"path"\s+"([^"]+)"', text):
+                    libs.append(Path(match.replace("\\\\", "\\")))
+    except OSError:
+        pass
+    return libs
+
+
+def find_default_exe() -> str:
+    candidates = list(COMMON_EXE_PATHS)
+    for lib in _steam_library_paths():
+        for folder in ("Dishonored", "Dishonored RHCP"):
+            candidates.append(
+                lib / "steamapps" / "common" / folder / "Binaries" / "Win32" / "Dishonored.exe"
+            )
+
+    for path in candidates:
+        if path.exists():
+            return str(path)
+    return ""
 RESERVED_NAMES = {"_backups", "config.json"}
 
 
@@ -93,7 +128,7 @@ def load_config() -> dict:
             return json.loads(CONFIG_FILE.read_text(encoding="utf-8"))
         except Exception:
             pass
-    return {"exe_path": str(DEFAULT_EXE) if DEFAULT_EXE.exists() else ""}
+    return {"exe_path": find_default_exe()}
 
 
 def save_config(cfg: dict) -> None:
