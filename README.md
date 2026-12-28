@@ -27,7 +27,7 @@ Documents\My Games\Dishonored\DishonoredGame\
 ## Installation & Usage
 
 ### Option A: Standalone Executable (Recommended)
-1. Download `DishonoredPlaythroughManager.exe` from the [Releases](https://github.com/hxssain/dishonored-playthrough-manager/releases) page.
+1. Download `Dishonored-Playthrough-Manager.exe` from the [Releases](https://github.com/hxssain/dishonored-playthrough-manager/releases) page.
 2. Run it—your existing saves will be backed up and migrated automatically.
 3. Double-click any playthrough to set it active, then click **Launch Dishonored**.
 
