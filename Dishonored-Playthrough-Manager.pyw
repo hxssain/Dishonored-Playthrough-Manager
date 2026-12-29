@@ -66,7 +66,97 @@ SAVE_DATA_DIR = GAME_DIR / "SaveData"
 PROFILES_DIR = GAME_DIR / "PlaythroughProfiles"
 BACKUPS_DIR = PROFILES_DIR / "_backups"
 CONFIG_FILE = PROFILES_DIR / "config.json"
+DARK_THEME = {
+    "bg": "#181a1f",
+    "surface": "#22252c",
+    "surface_alt": "#2b303a",
+    "fg": "#e6e8ec",
+    "muted": "#9aa0ab",
+    "select_bg": "#364152",
+    "select_fg": "#ffffff",
+    "border": "#323742",
+}
 
+
+def system_prefers_dark() -> bool:
+    """Read Windows 10/11 AppsUseLightTheme registry key (0 = dark, 1 = light)."""
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+        ) as key:
+            value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+            return value == 0
+    except OSError:
+        return True
+
+
+def set_windows_titlebar_theme(window: tk.Misc, dark: bool) -> None:
+    """Enable/disable Windows 10/11 native dark title bar via DWM."""
+    try:
+        window.update_idletasks()
+        user32 = ctypes.windll.user32
+        dwmapi = ctypes.windll.dwmapi
+        user32.GetParent.argtypes = [ctypes.c_void_p]
+        user32.GetParent.restype = ctypes.c_void_p
+        hwnd = user32.GetParent(window.winfo_id()) or window.winfo_id()
+
+        value = ctypes.c_int(1 if dark else 0)
+        # 20 = Windows 10 20H1+ & Windows 11; 19 = older Windows 10 builds
+        for attr in (20, 19):
+            res = dwmapi.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd),
+                ctypes.c_int(attr),
+                ctypes.byref(value),
+                ctypes.sizeof(value),
+            )
+            if res == 0:
+                break
+
+        # Force immediate title bar repaint when toggling live
+        WM_NCACTIVATE = 0x0086
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint,
+            ctypes.c_size_t,
+            ctypes.c_ssize_t,
+        ]
+        user32.SendMessageW(hwnd, WM_NCACTIVATE, 0, 0)
+        user32.SendMessageW(hwnd, WM_NCACTIVATE, 1, 0)
+    except Exception:
+        pass
+
+
+def restyle_tk_widgets(widget: tk.Misc, dark: bool) -> None:
+    """Recursively update background/foreground colors on classic tk widgets."""
+    bg = DARK_THEME["bg"] if dark else "SystemButtonFace"
+    surface = DARK_THEME["surface"] if dark else "SystemWindow"
+    fg = DARK_THEME["fg"] if dark else "SystemWindowText"
+    sel_bg = DARK_THEME["select_bg"] if dark else "SystemHighlight"
+    sel_fg = DARK_THEME["select_fg"] if dark else "SystemHighlightText"
+
+    if not isinstance(widget, ttk.Widget):
+        if isinstance(widget, (tk.Tk, tk.Toplevel, tk.Frame)):
+            widget.configure(bg=bg)
+        elif isinstance(widget, tk.Label):
+            widget.configure(bg=bg, fg=fg)
+        elif isinstance(widget, tk.Listbox):
+            widget.configure(
+                bg=surface, fg=fg, selectbackground=sel_bg, selectforeground=sel_fg
+            )
+        elif isinstance(widget, (tk.Entry, tk.Text)):
+            widget.configure(
+                bg=surface,
+                fg=fg,
+                insertbackground=fg,
+                selectbackground=sel_bg,
+                selectforeground=sel_fg,
+            )
+        elif isinstance(widget, tk.Button):
+            widget.configure(bg=surface if dark else bg, fg=fg)
+
+    for child in widget.winfo_children():
+        restyle_tk_widgets(child, dark)
 
 def is_junction(path: Path) -> bool:
     attrs = ctypes.windll.kernel32.GetFileAttributesW(str(path))
@@ -218,8 +308,16 @@ class ProfileManagerApp(tk.Tk):
         self.geometry("680x440")
         self.minsize(600, 380)
         self.cfg = load_config()
+        saved_theme = self.cfg.get("theme")
+        self.dark_mode = (
+            saved_theme == "dark" if saved_theme in ("dark", "light") else system_prefers_dark()
+        )
+        self.style = ttk.Style(self)
+        self._light_theme = self.style.theme_use()
 
         self._build_ui()
+        self.apply_theme()
+        self.after_idle(lambda: set_windows_titlebar_theme(self, self.dark_mode))
         self._init_storage()
 
     def _build_ui(self) -> None:
@@ -232,6 +330,8 @@ class ProfileManagerApp(tk.Tk):
         ttk.Label(header, textvariable=self.active_var, font=("Segoe UI", 11, "bold")).pack(
             side="left"
         )
+        self.theme_btn = ttk.Button(header, command=self.toggle_theme)
+        self.theme_btn.pack(side="right", padx=(6, 0))
         ttk.Button(header, text="Open Folder", command=self.open_profiles_folder).pack(
             side="right"
         )
@@ -292,7 +392,90 @@ class ProfileManagerApp(tk.Tk):
         ttk.Button(footer, text="Set Game .exe...", command=self.pick_exe).pack(side="left")
 
         self.status_var = tk.StringVar(value=f"SaveData: {SAVE_DATA_DIR}")
-        ttk.Label(footer, textvariable=self.status_var, foreground="#555").pack(side="right")
+        self.status_label = ttk.Label(footer, textvariable=self.status_var, foreground="#555")
+        self.status_label.pack(side="right")
+
+    def apply_theme(self) -> None:
+        if self.dark_mode:
+            t = DARK_THEME
+            s = self.style
+            s.theme_use("clam")
+            s.configure(
+                ".",
+                background=t["bg"],
+                foreground=t["fg"],
+                fieldbackground=t["surface"],
+                troughcolor=t["surface"],
+                bordercolor=t["border"],
+                darkcolor=t["border"],
+                lightcolor=t["border"],
+                selectbackground=t["select_bg"],
+                selectforeground=t["select_fg"],
+            )
+            s.configure("TFrame", background=t["bg"])
+            s.configure("TLabel", background=t["bg"], foreground=t["fg"])
+            s.configure(
+                "TButton",
+                background=t["surface"],
+                foreground=t["fg"],
+                bordercolor=t["border"],
+                lightcolor=t["border"],
+                darkcolor=t["border"],
+                padding=(2, 2),
+            )
+            s.map(
+                "TButton",
+                background=[("pressed", t["select_bg"]), ("active", t["surface_alt"])],
+                foreground=[("pressed", t["select_fg"]), ("disabled", t["muted"])],
+            )
+            s.configure(
+                "TEntry",
+                fieldbackground=t["surface"],
+                foreground=t["fg"],
+                insertcolor=t["fg"],
+                bordercolor=t["border"],
+            )
+            s.configure(
+                "Treeview",
+                background=t["surface"],
+                fieldbackground=t["surface"],
+                foreground=t["fg"],
+                bordercolor=t["border"],
+            )
+            s.map(
+                "Treeview",
+                background=[("selected", t["select_bg"])],
+                foreground=[("selected", t["select_fg"])],
+            )
+            s.configure(
+                "Treeview.Heading",
+                background=t["surface_alt"],
+                foreground=t["fg"],
+                bordercolor=t["border"],
+            )
+            s.map("Treeview.Heading", background=[("active", t["border"])])
+            s.configure(
+                "Vertical.TScrollbar",
+                background=t["surface_alt"],
+                troughcolor=t["surface"],
+                bordercolor=t["border"],
+                arrowcolor=t["fg"],
+            )
+            s.configure("TSeparator", background=t["border"])
+            self.status_label.configure(foreground=t["muted"])
+        else:
+            self.style.theme_use(self._light_theme)
+            self.status_label.configure(foreground="#555")
+
+        restyle_tk_widgets(self, self.dark_mode)
+        self.theme_btn.configure(text="Light Mode" if self.dark_mode else "Dark Mode")
+        set_windows_titlebar_theme(self, self.dark_mode)
+
+    def toggle_theme(self) -> None:
+        self.dark_mode = not self.dark_mode
+        self.cfg["theme"] = "dark" if self.dark_mode else "light"
+        save_config(self.cfg)
+        self.apply_theme()
 
     def _init_storage(self) -> None:
         try:

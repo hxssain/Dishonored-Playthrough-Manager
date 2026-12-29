@@ -11,7 +11,8 @@ A lightweight Windows save-profile switcher for **Dishonored** (2012) that lets 
   - Automatically backs up your existing `SaveData` to a `.zip` before first-run migration.
   - Blocks switching, renaming, cloning, or deleting while `Dishonored.exe` is running.
   - Automatically saves a `.zip` backup before deleting any playthrough.
-- **One-click launcher:** Launches `Dishonored.exe` directly (compatible with `dinput8.dll` / `NativeMods` setups and UAC-elevated executables) and closes itself automatically.
+- **One-click launcher:** Auto-detects `Dishonored.exe` across Steam libraries, GOG, and Epic Games, launches it directly (compatible with `dinput8.dll` / `NativeMods` setups and UAC-elevated executables), and closes itself automatically.
+- **Dark & Light mode:** Automatically follows your Windows system theme (including the native Windows title bar) with a live **Dark Mode / Light Mode** toggle persisted in `config.json`.
 
 ## How It Works
 On first launch, your existing `SaveData` folder is backed up and moved into `PlaythroughProfiles\Main Playthrough`, and `SaveData` becomes a Windows directory junction pointing to whichever playthrough is currently active:
@@ -23,7 +24,8 @@ Documents\My Games\Dishonored\DishonoredGame\
 └── PlaythroughProfiles\
     ├── Main Playthrough\
     ├── Ghost Clean Hands\
-    └── _backups\           (automatic .zip backups)
+    ├── _backups\           (automatic .zip backups)
+    └── config.json         (saved exe path & theme preference)
 ```
 
 ## Installation & Usage
@@ -33,10 +35,10 @@ Documents\My Games\Dishonored\DishonoredGame\
 2. Run it—your existing saves will be backed up and migrated automatically.
 3. Double-click any playthrough to set it active, then click **Launch Dishonored**.
 
-*(Note: Because the executable is unsigned, Windows Defender SmartScreen may show a warning on first run. You can inspect the full single-file source code in `dishonored_profiles.pyw` or run it directly with Python below.)*
+*(Note: Because the executable is unsigned, Windows Defender SmartScreen may show a warning on first run. You can inspect the full single-file source code in `Dishonored-Playthrough-Manager.pyw` or run it directly with Python below.)*
 
 ### Option B: Run from Source (Python 3.10+)
-No third-party packages required—uses only the Python standard library (`tkinter`).
+No third-party packages required—uses only the Python standard library (`tkinter`, `ctypes`, `winreg`).
 
 ```powershell
 pythonw Dishonored-Playthrough-Manager.pyw
