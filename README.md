@@ -2,7 +2,8 @@
 
 A lightweight Windows save-profile switcher for **Dishonored** (2012) that lets you run multiple isolated playthroughs (e.g., Ghost / Clean Hands, High Chaos, DLC runs) without manually shuffling save folders.
 
-<img width="682" height="472" alt="image" src="https://github.com/user-attachments/assets/87ea7378-d33e-41fc-9103-4961517edfa8" />
+<img width="682" height="472" alt="image" src="https://github.com/user-attachments/assets/5136cd78-7a50-422d-bdbb-6afd1c4ef0c4" />
+
 
 ## Features
 - **Instant, lossless switching:** Uses Windows NTFS Directory Junctions (`mklink /J`) so the game writes directly to your active playthrough folder—no file copying on switch.
@@ -13,6 +14,8 @@ A lightweight Windows save-profile switcher for **Dishonored** (2012) that lets 
   - Automatically saves a `.zip` backup before deleting any playthrough.
 - **One-click launcher:** Auto-detects `Dishonored.exe` across Steam libraries, GOG, and Epic Games, launches it directly (compatible with `dinput8.dll` / `NativeMods` setups and UAC-elevated executables), and closes itself automatically.
 - **Dark & Light mode:** Automatically follows your Windows system theme (including the native Windows title bar) with a live **Dark Mode / Light Mode** toggle persisted in `config.json`.
+
+<img width="682" height="472" alt="image" src="https://github.com/user-attachments/assets/c9669f8c-d735-41f5-a851-c3c2e735b88e" />
 
 ## How It Works
 On first launch, your existing `SaveData` folder is backed up and moved into `PlaythroughProfiles\Main Playthrough`, and `SaveData` becomes a Windows directory junction pointing to whichever playthrough is currently active:
